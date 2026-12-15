@@ -1,7 +1,7 @@
 "use strict";
 const config = require("../config");
 const { col } = require("../config/db");
-const { normPhone } = require("../utils/logic");
+const { toInternationalPhone } = require("../utils/logic");
 
 const T = config.TWILIO;
 const live = !!(T.sid && T.token && (T.whatsappFrom || T.smsFrom));
@@ -16,7 +16,9 @@ async function send(phone, body, kind = "notice") {
   // OTPs must use the approved authentication template, never the legacy SMS sender.
   if (kind === "otp")
     throw new Error("Use sendOtp for WhatsApp authentication codes.");
-  const to = "+1" + normPhone(phone);
+  const recipient = toInternationalPhone(phone);
+  if (!recipient) return "failed";
+  const to = "+" + recipient;
   const channel = channelFor(kind);
   let status = "simulated",
     providerId = "",
@@ -70,11 +72,10 @@ async function send(phone, body, kind = "notice") {
 // My WA App — OTP only. Existing notice delivery remains unchanged.
 const OTP_URL = "https://official.techrush.in/api/v1/messages/send-template/";
 async function sendOtp(phone, code) {
-  const digits = normPhone(phone);
-  if (!/^\d{10}$/.test(digits) || !/^\d{6}$/.test(String(code))) {
+  const recipient = toInternationalPhone(phone);
+  if (!recipient || !/^\d{6}$/.test(String(code))) {
     return "failed";
   }
-  const recipient = "1" + digits; // existing Canadian +1 phone model
   const key = (process.env.WHATSAPP_API_KEY || "").trim();
   const template = (process.env.WHATSAPP_TEMPLATE_NAME || "").trim();
   const language = (process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US").trim();
@@ -139,7 +140,7 @@ async function sendOtp(phone, code) {
 async function logDemoOtp(phone) {
   await col("messageLog")
     .insertOne({
-      to: "+1" + normPhone(phone),
+      to: "+" + toInternationalPhone(phone),
       channel: "simulated",
       body: "(one-time code)",
       status: "simulated",

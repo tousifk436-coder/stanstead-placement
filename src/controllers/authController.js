@@ -22,6 +22,10 @@ async function otpChannel() {
 }
 
 async function verifyOtp(phone, purpose, code) {
+  if (!phone)
+    throw S.bad(
+      "Enter a valid Canadian (+1) or Indian (+91) mobile number. Include +91 for India.",
+    );
   const o = await col("otps").findOne({ _id: phone + ":" + purpose });
   if (
     !o ||
@@ -109,15 +113,21 @@ exports.changeEmail = async (req, res) => {
 /* POST /api/auth/phone-check */
 exports.phoneCheck = async (req, res) => {
   const phone = L.normPhone(req.body.phone);
+  if (!phone)
+    throw S.bad(
+      "Enter a valid Canadian (+1) or Indian (+91) mobile number. Include +91 for India.",
+    );
   res.json({ registered: !!(await col("workers").findOne({ phone })) });
 };
 
 /* POST /api/auth/otp/request */
 exports.requestOtp = async (req, res) => {
   const phone = L.normPhone(req.body.phone);
+  if (!phone)
+    throw S.bad(
+      "Enter a valid Canadian (+1) or Indian (+91) mobile number. Include +91 for India.",
+    );
   const purpose = req.body.purpose === "register" ? "register" : "login";
-  if (phone.length !== 10)
-    throw S.bad("Enter a valid 10-digit Canadian mobile number.");
   const rows = await col("workers").find({ phone }).toArray();
   if (purpose === "login" && !rows.length)
     throw S.bad(
@@ -196,6 +206,10 @@ exports.requestOtp = async (req, res) => {
 /* POST /api/auth/otp/verify */
 exports.verifyOtp = async (req, res) => {
   const phone = L.normPhone(req.body.phone);
+  if (!phone)
+    throw S.bad(
+      "Enter a valid Canadian (+1) or Indian (+91) mobile number. Include +91 for India.",
+    );
   await verifyOtp(phone, "login", req.body.code);
   const w = await col("workers").findOne({ phone });
   if (!w) throw S.bad("No worker profile found for this number.", 404);
