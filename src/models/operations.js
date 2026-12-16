@@ -2,6 +2,7 @@
 /* Domain operations — one function per action in the app.
    Messages to workers are queued on ctx.outbox and sent when the operation finishes. */
 const L = require("../utils/logic");
+const { pushFields } = require("../services/pushNotifications");
 const { col, ord, isDuplicate } = require("../config/db");
 const { bad, encrypt } = require("../utils/security");
 
@@ -36,6 +37,7 @@ async function notify(ctx, to, title, body, wa = true, opts = {}) {
     read: false,
     at: now(),
     ord: ord(),
+    ...pushFields(),
   });
   if (wa && to !== "admin") {
     ctx.outbox.push({ workerId: to, body: opts.waBody || body });

@@ -5,6 +5,7 @@ const S = require("./utils/security");
 const L = require("./utils/logic");
 const ops = require("./models/operations");
 const messaging = require("./services/messaging");
+const push = require("./services/pushNotifications");
 const { seedIfEmpty } = require("./services/seed");
 const { createApp } = require("./app");
 
@@ -68,6 +69,7 @@ async function start() {
   await prepare();
   const app = createApp();
   startScheduler();
+  push.start();
 
   const dm = await col("settings").findOne({ _id: "demo_mode" });
   const modeLabel = dm?.value
